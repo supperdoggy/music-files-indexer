@@ -1,1 +1,166 @@
 package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/DigitalIndependence/models"
+	"github.com/dhowden/tag"
+	"github.com/kelseyhightower/envconfig"
+	uuid "github.com/satori/go.uuid"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+)
+
+type Config struct {
+	DatabaseURL      string `envconfig:"DATABASE_URL" required:"true"`
+	DatabaseName     string `envconfig:"DATABASE_NAME" required:"true"`
+	CollectionName   string `envconfig:"COLLECTION_NAME" required:"true"`
+	MusicLibraryPath string `envconfig:"MUSIC_LIBRARY_PATH" required:"true"`
+}
+
+func NewConfig() (*Config, error) {
+	cfg := new(Config)
+	err := envconfig.Process("", cfg)
+	if err != nil {
+		return nil, err
+	}
+
+	return cfg, nil
+}
+
+var audioExtensions = map[string]bool{
+	".mp3":  true,
+	".wav":  true,
+	".flac": true,
+	".aac":  true,
+	".ogg":  true,
+	".m4a":  true,
+}
+
+var filePattern = regexp.MustCompile(`^(.+)\s*-\s*(.+)\.(mp3|wav|flac|aac|ogg|m4a)$`)
+
+func scanDirectory(root string, collection *mongo.Collection) error {
+	return filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
+		if err != nil || info.IsDir() {
+			return err
+		}
+
+		ext := strings.ToLower(filepath.Ext(info.Name()))
+		if !audioExtensions[ext] {
+			return nil
+		}
+
+		file, openErr := os.Open(path)
+		if openErr != nil {
+			log.Printf("Failed to open file: %s (%v)", path, openErr)
+			return nil
+		}
+		defer file.Close()
+
+		metadata, metaErr := tag.ReadFrom(file)
+		if metaErr != nil {
+			log.Printf("Metadata read error on %s: %v", path, metaErr)
+			return err
+		}
+
+		title := metadata.Title()
+		artist := metadata.Artist()
+		var result []byte
+		for _, b := range []byte(artist) {
+			if b != 0 {
+				result = append(result, b)
+			}
+		}
+		clean := strings.ReplaceAll(string(result), "\x1c", "")
+		fmt.Println("Artist:", string(clean))
+		artist = string(result)
+		album := metadata.Album()
+		genre := metadata.Genre()
+
+		// Fallback to filename if needed
+		if title == "" || artist == "" {
+			base := filepath.Base(info.Name())
+			match := filePattern.FindStringSubmatch(base)
+			if match != nil {
+				artist = strings.TrimSpace(match[1])
+				title = strings.TrimSpace(match[2])
+			}
+		}
+
+		if artist == "" && title == "" {
+			log.Printf("Skipping file with no identifiable title/artist: %s", path)
+			return nil
+		}
+
+		id := uuid.NewV4()
+
+		songEntry := models.MusicFile{
+			ID:        id.String(),
+			Title:     title,
+			Artist:    artist,
+			Album:     album,
+			Genre:     genre,
+			Path:      path,
+			CreatedAt: time.Now().Unix(),
+			MetaData:  metadata.Raw(),
+		}
+
+		// Check if the song already exists in the database
+		var existingSong models.MusicFile
+		err = collection.FindOne(context.TODO(), map[string]interface{}{"path": path}).Decode(&existingSong)
+		if err == nil {
+			log.Printf("File already exists in database: %s", path)
+			return nil
+		} else if err != mongo.ErrNoDocuments {
+			log.Printf("Error checking for existing file: %s (%v)", path, err)
+			return nil
+		}
+
+		_, insertErr := collection.InsertOne(context.TODO(), songEntry)
+		if insertErr != nil {
+			log.Printf("Insert failed: %s (%v)", path, insertErr)
+		} else {
+			log.Printf("Inserted: %s - %s", artist, title)
+		}
+
+		return nil
+	})
+}
+
+func main() {
+
+	cfg, err := NewConfig()
+	if err != nil {
+		log.Fatalf("Failed to load config: %v", err)
+	}
+
+	clientOptions := options.Client().ApplyURI(cfg.DatabaseURL)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	client, err := mongo.Connect(ctx, clientOptions)
+	if err != nil {
+		log.Fatal("Failed to connect to MongoDB:", err)
+	}
+	defer client.Disconnect(ctx)
+
+	collection := client.Database(cfg.DatabaseName).Collection(cfg.CollectionName)
+
+	// Update this to the path you want to scan
+
+	fmt.Printf("Scanning directory: %s\n", cfg.MusicLibraryPath)
+	err = scanDirectory(cfg.MusicLibraryPath, collection)
+	if err != nil {
+		log.Fatalf("Error scanning directory: %v", err)
+	}
+
+	fmt.Println("Scan complete.")
+}
