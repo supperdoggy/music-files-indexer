@@ -72,14 +72,17 @@ func scanDirectory(root string, collection *mongo.Collection) error {
 
 		title := metadata.Title()
 		artist := metadata.Artist()
-		var result []byte
-		for _, b := range []byte(artist) {
-			if b != 0 {
-				result = append(result, b)
+		var result string
+
+		for _, c := range artist {
+			if c == rune(0) || c == rune(1) || c == rune(28) {
+				continue
 			}
+			result += string(c)
 		}
-		clean := strings.ReplaceAll(string(result), "\x1c", "")
-		fmt.Println("Artist:", string(clean))
+
+		result = strings.Replace(result, "data", ", ", -1)
+
 		artist = string(result)
 		album := metadata.Album()
 		genre := metadata.Genre()
