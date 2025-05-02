@@ -49,7 +49,8 @@ var filePattern = regexp.MustCompile(`^(.+)\s*-\s*(.+)\.(mp3|wav|flac|aac|ogg|m4
 func scanDirectory(root string, collection *mongo.Collection) error {
 	return filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 		if err != nil || info.IsDir() {
-			return err
+			fmt.Println("error walking")
+			return nil
 		}
 
 		ext := strings.ToLower(filepath.Ext(info.Name()))
