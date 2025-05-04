@@ -106,6 +106,11 @@ func scanDirectory(root string, collection *mongo.Collection) error {
 
 		id := uuid.NewV4()
 
+		rawMetadata := metadata.Raw()
+
+		// removing pic from metadata
+		delete(rawMetadata, "APIC")
+
 		songEntry := models.MusicFile{
 			ID:        id.String(),
 			Title:     title,
