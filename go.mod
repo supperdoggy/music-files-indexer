@@ -5,7 +5,7 @@ go 1.23.4
 replace github.com/DigitalIndependence/models v0.0.0-20250501182004-10ac2121267e => /Users/maks/go/src/github.com/supperdoggy/SmartHomeServer/music-services/models
 
 require (
-	github.com/DigitalIndependence/models v0.0.0-20250501182004-10ac2121267e
+	github.com/DigitalIndependence/models v0.0.0-20250502175855-f2899696bd73
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	github.com/gofrs/uuid v4.4.0+incompatible
 	github.com/kelseyhightower/envconfig v1.4.0

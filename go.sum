@@ -1,3 +1,5 @@
+github.com/DigitalIndependence/models v0.0.0-20250502175855-f2899696bd73 h1:B6v3HLY/wXwjsFfW+7B3L1ituv8iSoxcPEsDlLOsDxw=
+github.com/DigitalIndependence/models v0.0.0-20250502175855-f2899696bd73/go.mod h1:jpD/dIvGiS8F/G4RvvhAbP9Mi9zAu0baDJJaOwxoz68=
 github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8 h1:OtSeLS5y0Uy01jaKK4mA/WVIYtpzVm63vLVAPzJXigg=

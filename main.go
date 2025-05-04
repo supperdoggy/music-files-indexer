@@ -113,10 +113,10 @@ func scanDirectory(root string, collection *mongo.Collection) error {
 
 		songEntry := models.MusicFile{
 			ID:        id.String(),
-			Title:     title,
-			Artist:    artist,
-			Album:     album,
-			Genre:     genre,
+			Title:     strings.ToLower(title),
+			Artist:    strings.ToLower(artist),
+			Album:     strings.ToLower(album),
+			Genre:     strings.ToLower(genre),
 			Path:      path,
 			CreatedAt: time.Now().Unix(),
 			MetaData:  metadata.Raw(),
