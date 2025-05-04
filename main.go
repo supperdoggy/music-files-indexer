@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/DigitalIndependence/models"
 	"github.com/dhowden/tag"
@@ -76,7 +77,7 @@ func scanDirectory(root string, collection *mongo.Collection) error {
 		var result string
 
 		for _, c := range artist {
-			if c == rune(0) || c == rune(1) || c == rune(28) {
+			if !unicode.IsPrint(c) {
 				continue
 			}
 			result += string(c)
