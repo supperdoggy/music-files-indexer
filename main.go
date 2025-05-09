@@ -17,6 +17,7 @@ import (
 	uuid "github.com/satori/go.uuid"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"gopkg.in/mgo.v2/bson"
 )
 
 type Config struct {
@@ -163,6 +164,22 @@ func main() {
 	defer client.Disconnect(ctx)
 
 	collection := client.Database(cfg.DatabaseName).Collection(cfg.CollectionName)
+
+	// check if indexation needed
+	status := &models.IndexStatus{}
+	if err := client.Database(cfg.DatabaseName).Collection("index-status").FindOne(ctx, bson.M{}).Decode(&status); err != nil {
+		log.Fatal("Failed to find index status:", err)
+	}
+
+	if status.LastIndexed > status.LastUpdated {
+		log.Println("Indexation not needed")
+		return
+	}
+
+	status.LastIndexed = time.Now().UTC().Unix()
+	if _, err := client.Database(cfg.DatabaseName).Collection("index-status").UpdateOne(ctx, bson.M{}, bson.M{"$set": status}); err != nil {
+		log.Fatal("Failed to update index status:", err)
+	}
 
 	// Update this to the path you want to scan
 

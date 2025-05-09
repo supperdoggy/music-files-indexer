@@ -5,7 +5,7 @@ go 1.23.4
 replace github.com/DigitalIndependence/models v0.0.0-20250501182004-10ac2121267e => /Users/maks/go/src/github.com/supperdoggy/SmartHomeServer/music-services/models
 
 require (
-	github.com/DigitalIndependence/models v0.0.0-20250502175855-f2899696bd73
+	github.com/DigitalIndependence/models v0.0.0-20250508214548-72bf35cebd86
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	github.com/gofrs/uuid v4.4.0+incompatible
 	github.com/kelseyhightower/envconfig v1.4.0
@@ -24,4 +24,5 @@ require (
 	golang.org/x/crypto v0.37.0 // indirect
 	golang.org/x/sync v0.13.0 // indirect
 	golang.org/x/text v0.24.0 // indirect
+	gopkg.in/mgo.v2 v2.0.0-20190816093944-a6b53ec6cb22 // indirect
 )
