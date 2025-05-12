@@ -172,7 +172,7 @@ func main() {
 		log.Fatal("Failed to find index status:", err)
 	}
 
-	if status.LastIndexed > status.LastUpdated {
+	if status.LastIndexed > status.LastUpdated && !cfg.Reindex {
 		log.Println("Indexation not needed")
 		return
 	}
