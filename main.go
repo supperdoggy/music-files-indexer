@@ -50,9 +50,20 @@ var audioExtensions = map[string]bool{
 var filePattern = regexp.MustCompile(`^(.+)\s*-\s*(.+)\.(mp3|wav|flac|aac|ogg|m4a)$`)
 
 func scanDirectory(root string, collection *mongo.Collection) error {
+
+	existingSongs, err := loadAllExistingIndexedSongs(context.TODO(), collection)
+	if err != nil {
+		log.Fatalf("Failed to load existing indexed songs: %v", err)
+	}
+
 	return filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
 		if err != nil || info.IsDir() {
 			fmt.Println("error walking")
+			return nil
+		}
+
+		// Check if the song already exists in the database
+		if _, exists := existingSongs[path]; exists {
 			return nil
 		}
 
@@ -124,17 +135,6 @@ func scanDirectory(root string, collection *mongo.Collection) error {
 			MetaData:  metadata.Raw(),
 		}
 
-		// Check if the song already exists in the database
-		var existingSong models.MusicFile
-		err = collection.FindOne(context.TODO(), map[string]interface{}{"path": path}).Decode(&existingSong)
-		if err == nil {
-			log.Printf("File already exists in database: %s", path)
-			return nil
-		} else if err != mongo.ErrNoDocuments {
-			log.Printf("Error checking for existing file: %s (%v)", path, err)
-			return nil
-		}
-
 		_, insertErr := collection.InsertOne(context.TODO(), songEntry)
 		if insertErr != nil {
 			log.Printf("Insert failed: %s (%v)", path, insertErr)
@@ -144,6 +144,31 @@ func scanDirectory(root string, collection *mongo.Collection) error {
 
 		return nil
 	})
+}
+
+func loadAllExistingIndexedSongs(ctx context.Context, collection *mongo.Collection) (map[string]struct{}, error) {
+	existingSongs := make(map[string]struct{})
+
+	cursor, err := collection.Find(ctx, bson.M{}, options.Find().SetProjection(bson.M{"path": 1}))
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	for cursor.Next(ctx) {
+		var song models.MusicFile
+		if err := cursor.Decode(&song); err != nil {
+			return nil, err
+		}
+		existingSongs[song.Path] = struct{}{}
+	}
+
+	if err := cursor.Err(); err != nil {
+		return nil, err
+	}
+
+	return existingSongs, nil
+
 }
 
 func main() {
