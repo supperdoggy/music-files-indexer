@@ -25,7 +25,6 @@ type Config struct {
 	DatabaseName     string `envconfig:"DATABASE_NAME" required:"true"`
 	CollectionName   string `envconfig:"COLLECTION_NAME" required:"true"`
 	MusicLibraryPath string `envconfig:"MUSIC_LIBRARY_PATH" required:"true"`
-	Reindex          bool   `envconfig:"REINDEX" default:"false"`
 }
 
 func NewConfig() (*Config, error) {
@@ -195,18 +194,6 @@ func main() {
 	status := &models.IndexStatus{}
 	if err := client.Database(cfg.DatabaseName).Collection("index-status").FindOne(ctx, bson.M{}).Decode(&status); err != nil {
 		log.Fatal("Failed to find index status:", err)
-	}
-
-	if status.LastIndexed > status.LastUpdated && !cfg.Reindex {
-		log.Println("Indexation not needed")
-		return
-	}
-
-	if cfg.Reindex {
-		log.Println("Reindexing enabled, clearing collection")
-		if err := collection.Drop(ctx); err != nil {
-			log.Fatal("Failed to drop collection:", err)
-		}
 	}
 
 	status.LastIndexed = time.Now().UTC().Unix()
